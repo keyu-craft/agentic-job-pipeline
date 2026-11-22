@@ -1,0 +1,76 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.62in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tabularx}
+
+\definecolor{accent}{HTML}{204A67}
+\definecolor{muted}{HTML}{555555}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlist[itemize]{leftmargin=1.15em, itemsep=1pt, topsep=2pt, parsep=0pt}
+\titleformat{\section}{\large\bfseries\color{accent}}{}{0em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+
+\newcommand{\resumeItem}[1]{\item #1}
+\newcommand{\resumeSubheading}[4]{%
+  \textbf{#1}\hfill\textcolor{muted}{#2}\\
+  \textit{#3}\hfill\textit{\textcolor{muted}{#4}}\\[-2pt]
+}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries [Candidate Name]}\\[3pt]
+  [City, Country] \textbar{}
+  \href{mailto:your.email@example.com}{your.email@example.com} \textbar{}
+  [+00 000 000 000] \textbar{}
+  \href{https://www.linkedin.com/in/your-profile}{LinkedIn} \textbar{}
+  \href{https://github.com/your-handle}{GitHub}
+\end{center}
+\vspace{-5pt}
+
+\section{Summary}
+[Two concise lines describing verified experience, strengths, and target-relevant impact.]
+
+\section{Education}
+\resumeSubheading{[Degree and Field]}{[Start--End]}
+  {[Institution]}{[City, Country]}
+\begin{itemize}
+  \resumeItem{[Relevant research, coursework, thesis, or academic distinction.]}
+\end{itemize}
+
+\section{Experience}
+\resumeSubheading{[Role]}{[Month Year--Month Year]}
+  {[Organization]}{[City, Country or Remote]}
+\begin{itemize}
+  \resumeItem{[Achieved a verified result (X), measured by evidence or metric (Y), by taking specific action (Z).]}
+  \resumeItem{[Describe a relevant responsibility, technical contribution, or collaboration with truthful scope.]}
+\end{itemize}
+
+\section{Selected Projects}
+\resumeSubheading{[Project Name]}{[Year]}
+  {[Research / Engineering / Product]}{[Optional context]}
+\begin{itemize}
+  \resumeItem{[State the problem, your contribution, methods or stack, and a verified outcome.]}
+\end{itemize}
+\resumeSubheading{[Project Name]}{[Year]}
+  {[Research / Engineering / Product]}{[Optional context]}
+\begin{itemize}
+  \resumeItem{[State the problem, your contribution, methods or stack, and a verified outcome.]}
+\end{itemize}
+
+\section{Skills}
+\textbf{Technical:} [Verified languages, frameworks, platforms, and tools]\\
+\textbf{Methods:} [Verified research, design, analysis, or delivery methods]\\
+\textbf{Languages:} [Language -- verified proficiency]
+
+\end{document}

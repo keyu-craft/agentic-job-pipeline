@@ -1,0 +1,21 @@
+# 真实 API 密钥配置
+.vscode/mcp.json
+
+# 真实个人资料、简历母版与生成的申请包
+context/01_profile.md
+context/02_projects.md
+context/03_search_matrix.md
+context/resume_master.tex
+*_opportunities_*.md
+applications/*
+!applications/.gitkeep
+
+# LaTeX 编译产生的临时辅助文件
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+
+# macOS 系统文件
+.DS_Store
