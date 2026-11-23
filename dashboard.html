@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Opportunity Desk</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20231f;
+      --muted: #73786f;
+      --line: #e8e9e4;
+      --surface: #fff;
+      --canvas: #f7f8f5;
+      --accent: #496d59;
+      --accent-soft: #e8f0e9;
+      --shadow: 0 1px 2px rgb(22 29 24 / 4%), 0 8px 28px rgb(22 29 24 / 3%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .shell { max-width: 1240px; margin: 0 auto; padding: 38px 28px 64px; }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+    .eyebrow { margin: 0 0 6px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); font-weight: 650; letter-spacing: -.045em; line-height: 1.15; }
+    .subtitle { margin: 9px 0 0; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .button {
+      display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid var(--line); border-radius: 9px; padding: 0 13px;
+      color: var(--ink); background: var(--surface); font-weight: 600; box-shadow: 0 1px 1px rgb(0 0 0 / 2%);
+      transition: border-color .15s, background .15s, transform .15s;
+    }
+    .button:hover { border-color: #c9cec6; background: #fbfcfa; }
+    .button:active { transform: translateY(1px); }
+    .button.primary { border-color: var(--accent); color: #fff; background: var(--accent); }
+    .button.primary:hover { background: #3e604d; }
+    .button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgb(73 109 89 / 20%); outline-offset: 1px;
+    }
+    .settings-form label { display: block; margin: 12px 0; }
+    .settings-form input { margin-top: 5px; }
+    dialog { width: min(460px, calc(100vw - 28px)); border: 1px solid var(--line); border-radius: 14px; padding: 22px; color: var(--ink); background: var(--surface); box-shadow: 0 20px 70px rgb(22 29 24 / 22%); }
+    dialog::backdrop { background: rgb(25 31 26 / 38%); }
+    dialog h2 { margin: 0 0 6px; font-size: 19px; }
+    dialog p { color: var(--muted); font-size: 13px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    [hidden] { display: none !important; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 26px 0 22px; }
+    .stat {
+      min-height: 102px; border: 1px solid var(--line); border-radius: 13px; padding: 16px 18px;
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .stat-value { display: block; margin-top: 7px; font-size: 27px; font-weight: 680; letter-spacing: -.04em; }
+    .view-tabs { display: flex; gap: 7px; margin: 0 0 14px; overflow-x: auto; }
+    .view-tab {
+      flex: 0 0 auto; min-height: 38px; border: 1px solid transparent; border-radius: 8px; padding: 0 13px;
+      color: var(--muted); background: transparent; font-weight: 600;
+    }
+    .view-tab:hover { color: var(--ink); background: #eef0eb; }
+    .view-tab[aria-selected="true"] { border-color: var(--line); color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgb(22 29 24 / 4%); }
+    .quick-filters { display: flex; margin: -4px 0 12px; }
+    #new-today-button[aria-pressed="true"] { border-color: #b7cbb9; color: #365b42; background: var(--accent-soft); }
+    .toolbar {
+      display: grid; grid-template-columns: minmax(210px, 1.8fr) repeat(4, minmax(130px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .control {
+      width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 9px;
+      padding: 0 12px; color: var(--ink); background: var(--surface);
+    }
+    .search-wrap { position: relative; }
+    .search-wrap::before { position: absolute; top: 10px; left: 13px; color: #8a8e87; content: "⌕"; font-size: 20px; line-height: 1; pointer-events: none; }
+    #search { padding-left: 39px; }
+    .list-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 2px 10px; color: var(--muted); font-size: 12px; }
+    #message { display: none; margin: 0 0 16px; border: 1px solid #dfe8df; border-radius: 9px; padding: 10px 13px; color: #375341; background: #f0f6f0; }
+    #message.error { border-color: #efd8d4; color: #8a392c; background: #fff5f2; }
+    .cards { display: grid; gap: 12px; }
+    .job-card {
+      border: 1px solid var(--line); border-radius: 13px; padding: 19px 20px 17px;
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .job-heading { display: flex; justify-content: space-between; gap: 14px; }
+    .job-heading-main { min-width: 0; }
+    .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 8px; }
+    .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; }
+    .badge.tier-one { color: #365b42; background: var(--accent-soft); }
+    .badge.tier-two { color: #665523; background: #f6f0dd; }
+    .badge.new-today { color: #315d8a; background: #eaf2fb; }
+    .badge.type { color: #59615a; background: #f0f1ee; }
+    .score { white-space: nowrap; color: #526457; font-size: 13px; font-weight: 700; }
+    .promote-button { margin-top: 11px; border: 1px solid #d6e2d7; border-radius: 7px; padding: 6px 9px; color: #365b42; background: #f5faf5; font-size: 12px; font-weight: 650; }
+    .promote-button:hover { border-color: #9eb5a1; background: #eaf3eb; }
+    .promote-button:focus-visible, .view-tab:focus-visible { outline: 3px solid rgb(73 109 89 / 20%); outline-offset: 1px; }
+    .job-card h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.02em; line-height: 1.35; }
+    .company-line { margin: 5px 0 0; color: var(--muted); }
+    .job-link { display: inline-block; margin-top: 10px; color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+    .job-link:hover { text-decoration: underline; }
+    .summary { margin: 15px 0 0; color: #4a4e48; }
+    .details-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px 26px; margin-top: 16px; }
+    .detail-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .detail-value { color: #424740; }
+    .projects { display: flex; flex-wrap: wrap; gap: 5px; }
+    .project { border: 1px solid var(--line); border-radius: 5px; padding: 1px 7px; color: #5b6159; font-size: 11px; }
+    .editor { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 10px; margin-top: 17px; border-top: 1px solid #f0f1ed; padding-top: 14px; }
+    .editor label { display: block; min-width: 0; }
+    .editor .control { min-height: 38px; font-size: 13px; }
+    .editor textarea.control { min-height: 38px; max-height: 110px; resize: vertical; padding: 8px 10px; line-height: 1.4; }
+    .empty { border: 1px dashed #daddd6; border-radius: 12px; padding: 40px 20px; color: var(--muted); background: rgb(255 255 255 / 55%); text-align: center; }
+    .footer-note { margin: 19px 2px 0; color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 900px) {
+      .toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .search-wrap { grid-column: span 3; }
+    }
+    @media (max-width: 640px) {
+      .shell { padding: 25px 15px 42px; }
+      .topbar { flex-direction: column; }
+      .actions { width: 100%; }
+      .actions .button { flex: 1; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 20px; }
+      .stat { min-height: 86px; padding: 13px 14px; }
+      .stat-value { font-size: 24px; }
+      .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search-wrap { grid-column: span 2; }
+      .job-card { padding: 16px 15px; }
+      .details-grid { grid-template-columns: 1fr; gap: 12px; }
+      .editor { grid-template-columns: 1fr 1fr; }
+      .editor label:last-child { grid-column: span 2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Europe · Opportunity search</p>
+        <h1>Opportunity Desk</h1>
+        <p class="subtitle">A calm workspace for tracking roles, theses, and next steps.</p>
+      </div>
+      <div class="actions">
+        <button class="button" id="settings-button" type="button">Settings</button>
+        <button class="button" id="refresh-button" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Opportunity statistics">
+      <article class="stat"><span class="stat-label">Total opportunities</span><strong class="stat-value" id="stat-total">—</strong></article>
+      <article class="stat"><span class="stat-label">Tier 1 · strong match</span><strong class="stat-value" id="stat-tier-one">—</strong></article>
+      <article class="stat"><span class="stat-label">Applied</span><strong class="stat-value" id="stat-applied">—</strong></article>
+      <article class="stat"><span class="stat-label">Interviewing</span><strong class="stat-value" id="stat-interviewing">—</strong></article>
+    </section>
+
+    <div id="message" role="status" aria-live="polite"></div>
+    <nav class="view-tabs" role="tablist" aria-label="Opportunity views">
+      <button class="view-tab" id="view-all" type="button" role="tab" aria-selected="true" data-view="all">全部发现 (All Pool)</button>
+      <button class="view-tab" id="view-tier-one" type="button" role="tab" aria-selected="false" data-view="tier1">强匹配精选 (Tier 1)</button>
+      <button class="view-tab" id="view-tier-two" type="button" role="tab" aria-selected="false" data-view="tier2">可能相关池 (Tier 2 Pool)</button>
+    </nav>
+    <div class="quick-filters">
+      <button class="button" id="new-today-button" type="button" aria-pressed="false">仅看今日新增 (New Today)</button>
+    </div>
+    <section class="toolbar" aria-label="Search and filters">
+      <div class="search-wrap"><input class="control" id="search" type="search" placeholder="Search roles, companies, projects…" aria-label="Search opportunities"></div>
+      <select class="control" id="filter-tier" aria-label="Filter by tier"><option value="">All tiers</option><option value="1">Tier 1</option><option value="2">Tier 2</option></select>
+      <select class="control" id="filter-type" aria-label="Filter by role type"><option value="">All types</option></select>
+      <select class="control" id="filter-country" aria-label="Filter by country"><option value="">All countries</option></select>
+      <select class="control" id="filter-status" aria-label="Filter by status"><option value="">All statuses</option></select>
+    </section>
+
+    <div class="list-meta"><span id="results-count">Loading opportunities…</span><span>Changes save to Supabase</span></div>
+    <section class="cards" id="cards" aria-live="polite"></section>
+    <p class="footer-note">Edits are saved directly to your Supabase database.</p>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form class="settings-form" id="settings-form">
+      <h2 id="settings-title">Supabase settings</h2>
+      <p>Use your project URL and public anon/publishable key. Never enter a service-role key here.</p>
+      <label>Project URL
+        <input class="control" id="supabase-url" type="url" autocomplete="url" required>
+      </label>
+      <label>Anon / publishable key
+        <input class="control" id="supabase-anon-key" type="password" autocomplete="off" required>
+      </label>
+      <div class="dialog-actions">
+        <button class="button" id="settings-cancel" type="button">Cancel</button>
+        <button class="button primary" type="submit">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const CONFIG_STORAGE_KEY = "opportunity-desk-supabase-config-v1";
+      const DEFAULT_SUPABASE_URL = "";
+      const DEFAULT_SUPABASE_ANON_KEY = "";
+      const STATUSES = ["To Review", "Tailoring", "Preparing", "Applied", "Interviewing", "Offer", "Rejected", "Withdrawn"];
+      const ROLE_TYPES = ["Thesis", "Internship", "Part-time"];
+      const PAGE_SIZE = 1000;
+      const REQUIRED_FIELDS = [
+        "id", "title", "company", "location", "country", "language", "url",
+        "summary", "status", "applied_date", "notes", "tailoring_angle"
+      ];
+      let opportunities = [];
+      let activeView = "all";
+      let onlyNewToday = false;
+      let config;
+      let supabaseClient = null;
+      let noteSaveTimers = new Map();
+
+      const byId = (id) => document.getElementById(id);
+      const message = byId("message");
+      const cards = byId("cards");
+      config = loadConfig();
+
+      function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.classList.toggle("error", isError);
+        message.style.display = "block";
+      }
+
+      function hideMessage() {
+        message.textContent = "";
+        message.style.display = "none";
+        message.classList.remove("error");
+      }
+
+      function normalizeProjectUrl(value) {
+        return String(value || "")
+          .trim()
+          .replace(/\/rest\/v1\/?$/i, "")
+          .replace(/\/+$/, "");
+      }
+
+      function loadConfig() {
+        let saved = {};
+        try {
+          saved = JSON.parse(localStorage.getItem(CONFIG_STORAGE_KEY) || "{}");
+        } catch (error) {
+          showMessage(`Saved Supabase settings could not be read: ${error.message}`, true);
+        }
+        return {
+          url: normalizeProjectUrl(saved.url || DEFAULT_SUPABASE_URL),
+          anonKey: saved.anonKey || DEFAULT_SUPABASE_ANON_KEY
+        };
+      }
+
+      function validateData(value) {
+        if (!Array.isArray(value)) throw new Error("JSON must contain an array of opportunities.");
+        const ids = new Set();
+        value.forEach((item, index) => {
+          if (!item || typeof item !== "object" || Array.isArray(item)) {
+            throw new Error(`Opportunity ${index + 1} must be an object.`);
+          }
+          for (const field of REQUIRED_FIELDS) {
+            if (typeof item[field] !== "string") {
+              throw new Error(`Opportunity ${index + 1} has a missing or invalid "${field}" field.`);
+            }
+          }
+          if (ids.has(item.id)) throw new Error(`Duplicate opportunity id "${item.id}".`);
+          ids.add(item.id);
+          if (![1, 2].includes(item.tier)) throw new Error(`Opportunity "${item.id}" must have tier 1 or 2.`);
+          if (!ROLE_TYPES.includes(item.role_type)) throw new Error(`Opportunity "${item.id}" has an unsupported role_type.`);
+          if (item.is_new !== undefined && typeof item.is_new !== "boolean") {
+            throw new Error(`Opportunity "${item.id}" has an invalid is_new flag.`);
+          }
+          if (item.discovered_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(item.discovered_date)) {
+            throw new Error(`Opportunity "${item.id}" has an invalid discovered_date.`);
+          }
+          if (item.match_score !== null && (typeof item.match_score !== "number" || !Number.isFinite(item.match_score))) {
+            throw new Error(`Opportunity "${item.id}" has an invalid match_score.`);
+          }
+          if (!Array.isArray(item.matching_projects) || !item.matching_projects.every((project) => typeof project === "string")) {
+            throw new Error(`Opportunity "${item.id}" has an invalid matching_projects list.`);
+          }
+          if (item.deadline !== null && typeof item.deadline !== "string") {
+            throw new Error(`Opportunity "${item.id}" deadline must be a date string or null.`);
+          }
+          if (item.applied_date !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(item.applied_date)) {
+            throw new Error(`Opportunity "${item.id}" applied_date must use YYYY-MM-DD or be empty.`);
+          }
+          let parsedUrl;
+          try { parsedUrl = new URL(item.url); } catch { throw new Error(`Opportunity "${item.id}" has an invalid URL.`); }
+          if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+            throw new Error(`Opportunity "${item.id}" URL must use HTTP or HTTPS.`);
+          }
+        });
+        return value;
+      }
+
+      function stockholmToday() {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Europe/Stockholm",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(new Date());
+        const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+        return `${values.year}-${values.month}-${values.day}`;
+      }
+
+      function isNewToday(item) {
+        return item.is_new === true && item.discovered_date === stockholmToday();
+      }
+
+      async function loadCloudData() {
+        showMessage("Loading opportunities from Supabase…");
+        try {
+          const all = [];
+          for (let offset = 0; ; offset += PAGE_SIZE) {
+            const { data, error } = await supabaseClient
+              .from("opportunities")
+              .select("*")
+              .order("id")
+              .range(offset, offset + PAGE_SIZE - 1);
+            if (error) throw error;
+            if (!Array.isArray(data)) throw new Error("Supabase returned an invalid opportunities page.");
+            all.push(...data);
+            if (data.length < PAGE_SIZE) break;
+          }
+          opportunities = validateData(all.map((item) => {
+            const row = {
+              ...item,
+              applied_date: item.applied_date || "",
+              notes: item.notes || "",
+              matching_projects: item.matching_projects || [],
+              is_new: item.is_new === true
+            };
+            if (row.discovered_date == null) delete row.discovered_date;
+            return row;
+          }));
+          render();
+          hideMessage();
+        } catch (error) {
+          showMessage(`Could not load opportunities from Supabase: ${error.message}`, true);
+        }
+      }
+
+      async function connectToSupabase() {
+        try {
+          if (!config.url || !config.anonKey) {
+            showMessage("Enter your Supabase project URL and public anon/publishable key in Settings.");
+            openSettings();
+            return;
+          }
+          if (!window.supabase || typeof window.supabase.createClient !== "function") {
+            throw new Error("Supabase JS did not load. Check your internet connection and CDN access.");
+          }
+          const parsed = new URL(config.url);
+          if (!["http:", "https:"].includes(parsed.protocol) || !config.anonKey) {
+            throw new Error("Enter a valid Supabase project URL and anon/publishable key in Settings.");
+          }
+          supabaseClient = window.supabase.createClient(config.url, config.anonKey, {
+            auth: {
+              persistSession: false,
+              autoRefreshToken: false,
+              detectSessionInUrl: false
+            }
+          });
+          await loadCloudData();
+        } catch (error) {
+          supabaseClient = null;
+          showMessage(error.message || "Could not connect to Supabase.", true);
+        }
+      }
+
+      function setOptions(select, values, placeholder) {
+        const current = select.value;
+        select.replaceChildren(new Option(placeholder, ""));
+        [...new Set(values)].sort((a, b) => a.localeCompare(b)).forEach((value) => {
+          select.add(new Option(value, value));
+        });
+        if ([...select.options].some((option) => option.value === current)) select.value = current;
+      }
+
+      function updateFilterOptions() {
+        setOptions(byId("filter-type"), opportunities.map((item) => item.role_type), "All types");
+        setOptions(byId("filter-country"), opportunities.map((item) => item.country), "All countries");
+        setOptions(byId("filter-status"), [...STATUSES, ...opportunities.map((item) => item.status)], "All statuses");
+      }
+
+      function makeElement(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function addDetail(parent, label, content) {
+        const block = makeElement("div");
+        block.append(makeElement("span", "detail-label", label), content);
+        parent.append(block);
+      }
+
+      function createFieldLabel(title, control) {
+        const label = makeElement("label");
+        label.append(makeElement("span", "detail-label", title), control);
+        return label;
+      }
+
+      function createCard(item) {
+        const card = makeElement("article", "job-card");
+        const heading = makeElement("div", "job-heading");
+        const main = makeElement("div", "job-heading-main");
+        const badges = makeElement("div", "badges");
+        badges.append(
+          makeElement("span", `badge ${item.tier === 1 ? "tier-one" : "tier-two"}`, `Tier ${item.tier}`),
+          makeElement("span", "badge type", item.role_type)
+        );
+        if (isNewToday(item)) badges.append(makeElement("span", "badge new-today", "New Today"));
+        main.append(badges, makeElement("h2", "", item.title), makeElement("p", "company-line", `${item.company} · ${item.location}`));
+        if (item.tier === 2) {
+          const promote = makeElement("button", "promote-button", "Promote to Tier 1");
+          promote.type = "button";
+          promote.dataset.action = "promote";
+          promote.dataset.id = item.id;
+          promote.setAttribute("aria-label", `Promote ${item.title} to Tier 1 and set status to Tailoring`);
+          main.append(promote);
+        }
+        const score = makeElement("span", "score", item.match_score === null ? "Not scored" : `${item.match_score.toFixed(1)} / 10`);
+        heading.append(main, score);
+        card.append(heading);
+
+        const link = makeElement("a", "job-link", item.url);
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", `Open original listing for ${item.title}`);
+        card.append(link, makeElement("p", "summary", item.summary));
+
+        const detailGrid = makeElement("div", "details-grid");
+        addDetail(detailGrid, "Country · language", makeElement("div", "detail-value", `${item.country} · ${item.language}`));
+        addDetail(detailGrid, "Deadline", makeElement("div", "detail-value", item.deadline || "Not specified"));
+        const projects = makeElement("div", "projects");
+        item.matching_projects.forEach((project) => projects.append(makeElement("span", "project", project)));
+        addDetail(detailGrid, "Matching projects", projects);
+        addDetail(detailGrid, "Tailoring angle", makeElement("div", "detail-value", item.tailoring_angle));
+        card.append(detailGrid);
+
+        const editor = makeElement("div", "editor");
+        const status = document.createElement("select");
+        status.className = "control";
+        status.dataset.field = "status";
+        status.dataset.id = item.id;
+        status.setAttribute("aria-label", `Status for ${item.title}`);
+        const statusOptions = [...STATUSES];
+        if (!statusOptions.includes(item.status)) statusOptions.push(item.status);
+        statusOptions.forEach((value) => status.add(new Option(value, value)));
+        status.value = item.status;
+
+        const date = document.createElement("input");
+        date.className = "control";
+        date.type = "date";
+        date.value = item.applied_date;
+        date.dataset.field = "applied_date";
+        date.dataset.id = item.id;
+        date.setAttribute("aria-label", `Applied date for ${item.title}`);
+
+        const notes = document.createElement("textarea");
+        notes.className = "control";
+        notes.rows = 1;
+        notes.value = item.notes;
+        notes.dataset.field = "notes";
+        notes.dataset.id = item.id;
+        notes.setAttribute("aria-label", `Notes for ${item.title}`);
+
+        editor.append(
+          createFieldLabel("Application status", status),
+          createFieldLabel("Applied date", date),
+          createFieldLabel("Notes", notes)
+        );
+        card.append(editor);
+        return card;
+      }
+
+      function updateStats() {
+        byId("stat-total").textContent = String(opportunities.length);
+        byId("stat-tier-one").textContent = String(opportunities.filter((item) => item.tier === 1).length);
+        byId("stat-applied").textContent = String(opportunities.filter((item) => item.status === "Applied").length);
+        byId("stat-interviewing").textContent = String(opportunities.filter((item) => item.status === "Interviewing").length);
+      }
+
+      function render() {
+        updateStats();
+        updateFilterOptions();
+        const search = byId("search").value.trim().toLocaleLowerCase();
+        const selectedTier = byId("filter-tier").value;
+        const viewTier = activeView === "tier1" ? "1" : activeView === "tier2" ? "2" : "";
+        const tier = selectedTier || viewTier;
+        const type = byId("filter-type").value;
+        const country = byId("filter-country").value;
+        const status = byId("filter-status").value;
+        const visible = opportunities.filter((item) => {
+          const searchable = [
+            item.title, item.company, item.location, item.country, item.role_type, item.summary,
+            item.language, item.tailoring_angle, ...item.matching_projects
+          ].join(" ").toLocaleLowerCase();
+          return (!search || searchable.includes(search))
+            && (!tier || String(item.tier) === tier)
+            && (!type || item.role_type === type)
+            && (!country || item.country === country)
+            && (!status || item.status === status)
+            && (!onlyNewToday || isNewToday(item));
+        });
+        cards.replaceChildren();
+        visible.forEach((item) => cards.append(createCard(item)));
+        byId("results-count").textContent = `${visible.length} of ${opportunities.length} opportunities`;
+        if (visible.length === 0) cards.append(makeElement("div", "empty", opportunities.length ? "No opportunities match these filters." : "No opportunities are available in this Supabase project."));
+      }
+
+      function setActiveView(view) {
+        activeView = view;
+        byId("filter-tier").value = "";
+        updateViewTabs();
+        render();
+      }
+
+      function updateViewTabs() {
+        document.querySelectorAll("[data-view]").forEach((tab) => {
+          tab.setAttribute("aria-selected", String(tab.dataset.view === activeView));
+        });
+      }
+
+      const pendingSaves = new Map();
+
+      function savePatch(item, patch) {
+        const previous = pendingSaves.get(item.id) || Promise.resolve();
+        const next = previous.catch(() => {}).then(async () => {
+          if (!supabaseClient) throw new Error("Supabase is not connected.");
+          const { data, error } = await supabaseClient
+            .from("opportunities")
+            .update(patch)
+            .eq("url", item.url)
+            .select("url");
+          if (error) throw error;
+          if (!Array.isArray(data) || data.length !== 1) {
+            throw new Error("No matching opportunity was updated; check the table's RLS policy.");
+          }
+        });
+        const tracked = next.finally(() => {
+          if (pendingSaves.get(item.id) === tracked) pendingSaves.delete(item.id);
+        });
+        pendingSaves.set(item.id, tracked);
+        return tracked;
+      }
+
+      async function updateField(target) {
+        const item = opportunities.find((entry) => entry.id === target.dataset.id);
+        const field = target.dataset.field;
+        if (!item || !["status", "applied_date"].includes(field)) {
+          showMessage("Could not find the opportunity field being edited.", true);
+          return;
+        }
+        const value = target.value;
+        item[field] = value;
+        try {
+          await savePatch(item, { [field]: field === "applied_date" && value === "" ? null : value });
+          showMessage("Saved to Supabase.");
+        } catch (error) {
+          showMessage(`Your edit remains on screen but could not be saved: ${error.message}`, true);
+        }
+      }
+
+      function updateNotes(target) {
+        const item = opportunities.find((entry) => entry.id === target.dataset.id);
+        if (!item) {
+          showMessage("Could not find the opportunity being edited.", true);
+          return;
+        }
+        item.notes = target.value;
+        const pending = noteSaveTimers.get(item.id);
+        if (pending) window.clearTimeout(pending);
+        noteSaveTimers.set(item.id, window.setTimeout(async () => {
+          noteSaveTimers.delete(item.id);
+          try {
+            await savePatch(item, { notes: item.notes });
+            showMessage("Notes saved to Supabase.");
+          } catch (error) {
+            showMessage(`Your note remains on screen but could not be saved: ${error.message}`, true);
+          }
+        }, 600));
+      }
+
+      async function promoteOpportunity(item, button) {
+        button.disabled = true;
+        try {
+          await savePatch(item, { tier: 1, status: "Tailoring" });
+          item.tier = 1;
+          item.status = "Tailoring";
+          showMessage(`Promoted "${item.title}" to Tier 1 and saved to Supabase.`);
+          render();
+        } catch (error) {
+          button.disabled = false;
+          showMessage(`Could not promote this opportunity: ${error.message}`, true);
+        }
+      }
+
+      async function saveSettings(event) {
+        event.preventDefault();
+        const next = {
+          url: normalizeProjectUrl(byId("supabase-url").value),
+          anonKey: byId("supabase-anon-key").value.trim()
+        };
+        try {
+          new URL(next.url);
+          if (!next.anonKey) throw new Error("Enter a public anon/publishable key.");
+          localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(next));
+          config = next;
+          opportunities = [];
+          render();
+          byId("settings-dialog").close();
+          await connectToSupabase();
+        } catch (error) {
+          showMessage(error.message || "Supabase settings could not be saved.", true);
+        }
+      }
+
+      function openSettings() {
+        byId("supabase-url").value = config.url;
+        byId("supabase-anon-key").value = config.anonKey;
+        const dialog = byId("settings-dialog");
+        if (!dialog.open) dialog.showModal();
+      }
+
+      byId("search").addEventListener("input", render);
+      byId("new-today-button").addEventListener("click", () => {
+        onlyNewToday = !onlyNewToday;
+        byId("new-today-button").setAttribute("aria-pressed", String(onlyNewToday));
+        render();
+      });
+      ["filter-tier", "filter-type", "filter-country", "filter-status"].forEach((id) => byId(id).addEventListener("change", () => {
+        if (id === "filter-tier" && byId(id).value) {
+          activeView = "all";
+          updateViewTabs();
+        }
+        render();
+      }));
+      document.querySelectorAll("[data-view]").forEach((tab) => {
+        tab.addEventListener("click", () => setActiveView(tab.dataset.view));
+      });
+      cards.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLButtonElement) || target.dataset.action !== "promote") return;
+        const item = opportunities.find((entry) => entry.id === target.dataset.id);
+        if (!item || item.tier !== 2) {
+          showMessage("Could not promote this opportunity because it is no longer in Tier 2.", true);
+          return;
+        }
+        promoteOpportunity(item, target);
+      });
+      cards.addEventListener("change", (event) => {
+        const target = event.target;
+        if (target instanceof HTMLSelectElement && target.dataset.field === "status") {
+          updateField(target);
+          render();
+        } else if (target instanceof HTMLInputElement && target.dataset.field === "applied_date") {
+          updateField(target);
+        }
+      });
+      cards.addEventListener("input", (event) => {
+        const target = event.target;
+        if (target instanceof HTMLTextAreaElement && target.dataset.field === "notes") updateNotes(target);
+      });
+      byId("settings-button").addEventListener("click", openSettings);
+      byId("settings-cancel").addEventListener("click", () => byId("settings-dialog").close());
+      byId("settings-form").addEventListener("submit", saveSettings);
+      byId("refresh-button").addEventListener("click", loadCloudData);
+      connectToSupabase();
+    })();
+  </script>
+</body>
+</html>
